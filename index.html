@@ -1255,6 +1255,7 @@ de Paris</div>
       <button type="submit">Déverrouiller</button>
     </form>
     <div class="cert-msg" id="cert-msg"></div>
+    <div class="cert-msg" id="cert-detail" style="font-size:0.68rem;opacity:0.7;margin-top:0.2rem;"></div>
     <div id="cert-gallery"></div>
   </div>
 </div>
@@ -1300,12 +1301,34 @@ var certPassword = null, certFiles = [], certBlobUrls = [];
 async function decryptCert(url, password) {
   var res = await fetch(url);
   if (!res.ok) { var e = new Error('notfound'); e.code = 'notfound'; e.url = url; e.status = res.status; throw e; }
+  var ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
   var buf = new Uint8Array(await res.arrayBuffer());
+  if (/text\/html/i.test(ct) || buf.length < 45) { var e2 = new Error('notfound'); e2.code = 'notfound'; e2.url = url; e2.status = 'page web renvoyée à la place du fichier'; throw e2; }
   var salt = buf.slice(0, 16), iv = buf.slice(16, 28), data = buf.slice(28);
   var km = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
   var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 600000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  var plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data));
+  var plain;
+  try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data)); }
+  catch (err) { err.size = buf.length; throw err; }
   return new Blob([plain.slice(1)], { type: plain[0] === 1 ? 'image/png' : 'image/jpeg' });
+}
+function certNom(u) { return u.split('/').pop(); }
+function certDiagnose(results, files) {
+  var bad = [];
+  results.forEach(function (r, i) { if (r.status === 'rejected') bad.push({ f: files[i], err: r.reason }); });
+  if (!bad.length) return null;
+  var missing = bad.filter(function (b) { return b.err && b.err.code === 'notfound'; });
+  if (missing.length) return 'Fichier introuvable sur le site : ' + missing.map(function (b) { return certNom(b.f.url); }).join(', ') + ' — vérifiez qu’il est bien publié dans le dossier « certificats ».';
+  if (bad.length === results.length) return 'Mot de passe incorrect.';
+  return 'Mot de passe accepté pour certains fichiers mais pas pour : ' + bad.map(function (b) { return certNom(b.f.url); }).join(', ') + ' — ces fichiers ont été chiffrés avec un autre mot de passe ou sont abîmés. Rechiffrez-les puis republiez-les.';
+}
+function certDetail(results, files) {
+  var d = document.getElementById('cert-detail');
+  if (!d) return;
+  d.textContent = results.map(function (r, i) {
+    var st = r.status === 'fulfilled' ? 'ouvert' : (r.reason && r.reason.code === 'notfound' ? 'absent' : 'refusé' + (r.reason && r.reason.size ? ', ' + r.reason.size + ' octets' : ''));
+    return certNom(files[i].url) + ' : ' + st;
+  }).join(' · ');
 }
 function certMsg(t, err) { var m = document.getElementById('cert-msg'); m.textContent = t; m.className = 'cert-msg' + (err ? ' err' : ''); }
 function openCert(e, a) {
@@ -1326,6 +1349,7 @@ function resetCert() {
   document.getElementById('cert-box').classList.remove('wide');
   document.getElementById('cert-form').style.display = 'flex';
   document.getElementById('cert-pass').value = '';
+  var dd = document.getElementById('cert-detail'); if (dd) dd.textContent = '';
   certMsg('Ce certificat est protégé. Saisissez le mot de passe pour l’afficher.', false);
 }
 function submitCert(e) {
@@ -1336,30 +1360,31 @@ function submitCert(e) {
 async function unlockCert(password) {
   if (!window.crypto || !crypto.subtle) { certMsg('Votre navigateur ne permet pas le déchiffrement ici (page non sécurisée).', true); return; }
   certMsg('Déverrouillage en cours…', false);
-  try {
-    var blobs = await Promise.all(certFiles.map(function (f) { return decryptCert(f.url, password); }));
-    certPassword = password;
-    var gal = document.getElementById('cert-gallery');
-    gal.innerHTML = '';
-    blobs.forEach(function (blob, i) {
-      var url = URL.createObjectURL(blob);
-      certBlobUrls.push(url);
-      var fig = document.createElement('figure'); fig.className = 'cert-fig';
-      if (certFiles[i].label) { var cap = document.createElement('figcaption'); cap.textContent = certFiles[i].label; fig.appendChild(cap); }
-      var img = document.createElement('img'); img.className = 'cert-img'; img.src = url; img.alt = certFiles[i].label || document.getElementById('cert-title').textContent;
-      fig.appendChild(img); gal.appendChild(fig);
-    });
-    document.getElementById('cert-form').style.display = 'none';
-    document.getElementById('cert-box').classList.add('wide');
-    certMsg('', false);
-  } catch (err) {
+  var results = await Promise.allSettled(certFiles.map(function (f) { return decryptCert(f.url, password); }));
+  var problem = certDiagnose(results, certFiles);
+  if (problem) {
     certPassword = null;
     document.getElementById('cert-form').style.display = 'flex';
-    if (err && err.code === 'notfound') certMsg('Fichier introuvable (erreur ' + err.status + ') : ' + err.url + ' — vérifiez que ce fichier est bien publié sur le site.', true);
-    else certMsg('Mot de passe incorrect.', true);
+    certMsg(problem, true);
+    certDetail(results, certFiles);
     document.getElementById('cert-pass').value = '';
     document.getElementById('cert-pass').focus();
+    return;
   }
+  certPassword = password;
+  var gal = document.getElementById('cert-gallery');
+  gal.innerHTML = '';
+  results.forEach(function (r, i) {
+    var url = URL.createObjectURL(r.value);
+    certBlobUrls.push(url);
+    var fig = document.createElement('figure'); fig.className = 'cert-fig';
+    if (certFiles[i].label) { var cap = document.createElement('figcaption'); cap.textContent = certFiles[i].label; fig.appendChild(cap); }
+    var img = document.createElement('img'); img.className = 'cert-img'; img.src = url; img.alt = certFiles[i].label || document.getElementById('cert-title').textContent;
+    fig.appendChild(img); gal.appendChild(fig);
+  });
+  document.getElementById('cert-form').style.display = 'none';
+  document.getElementById('cert-box').classList.add('wide');
+  certMsg('', false);
 }
 function closeCert() {
   document.getElementById('cert-modal').classList.remove('open');
