@@ -648,6 +648,24 @@
   #stage-2026.open { display: block; }
   #stage-2026 .sec-block .section-title { font-size: clamp(1.6rem, 3vw, 2.2rem); }
   .sec-block { margin-top: 5rem; }
+
+  /* ─── CERTIFICATS PROTÉGÉS ─── */
+  .cert-modal { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 1.5rem; background: rgba(5,5,8,0.88); }
+  .cert-modal.open { display: flex; }
+  .cert-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 1.75rem; width: 100%; max-width: 440px; max-height: 92vh; overflow: auto; }
+  .cert-box.wide { max-width: 980px; }
+  .cert-box h3 { font-family: var(--font-display); font-size: 1.05rem; margin-bottom: 1rem; padding-right: 2rem; }
+  .cert-close { float: right; background: none; border: none; color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .cert-close:hover { color: var(--text); }
+  .cert-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .cert-form input { flex: 1; min-width: 180px; padding: 0.75rem 0.9rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-family: var(--font-mono); font-size: 0.85rem; }
+  .cert-form button { padding: 0.75rem 1.2rem; background: var(--accent); color: #000; border: none; border-radius: 3px; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  .cert-msg { margin-top: 0.8rem; font-size: 0.8rem; color: var(--muted); min-height: 1.2rem; }
+  .cert-msg.err { color: #ff6b6b; }
+  .cert-fig { margin: 0 0 1.5rem; }
+  .cert-fig:last-child { margin-bottom: 0; }
+  .cert-fig figcaption { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); margin-bottom: 0.5rem; line-height: 1.5; }
+  .cert-img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 3px; background: #fff; }
 </style>
 </head>
 <body>
@@ -684,20 +702,20 @@
   </div>
   <div class="hero-stats fade-in delay-5">
     <div>
-      <div class="stat-num">5</div>
+      <div class="stat-num" id="stat-projets">3</div>
       <div class="stat-label">Projets réalisés</div>
     </div>
     <div>
-      <div class="stat-num">12+</div>
+      <div class="stat-num" id="stat-techno">13</div>
       <div class="stat-label">Technologies</div>
     </div>
     <div>
-      <div class="stat-num">2</div>
-      <div class="stat-label">Stages en entreprise</div>
+      <div class="stat-num" id="stat-stages">4</div>
+      <div class="stat-label">Stages</div>
     </div>
     <div>
-      <div class="stat-num">1</div>
-      <div class="stat-label">Certification</div>
+      <div class="stat-num" id="stat-certifs">4</div>
+      <div class="stat-label">Certifications</div>
     </div>
   </div>
 </section>
@@ -1079,30 +1097,30 @@ de Paris</div>
     <div class="cert-card">
       <div class="cert-org">ANSSI</div>
       <div class="cert-name">MOOC SecNumAcadémie</div>
-      <div class="cert-year">Obtenue en 2025</div>
-      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Formation complète en cybersécurité des systèmes d'information délivrée par l'Agence Nationale de Sécurité des Systèmes d'Information.</p>
-      <a href="#" class="cert-link">Voir le certificat →</a>
+      <div class="cert-year">Obtenue le 15/02/2026</div>
+      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Attestation de suivi des quatre modules du MOOC SecNumacadémie de l'ANSSI : panorama de la SSI, sécurité de l'authentification, sécurité sur Internet, sécurité du poste de travail et nomadisme. Scores de 84 % à 92 %.</p>
+      <a href="#" class="cert-link" data-cert="certificats/attestation-de-l-anssi.enc" data-labels="Attestation de suivi SecNumacadémie · 15/02/2026" data-title="MOOC SecNumAcadémie" onclick="openCert(event,this)">Voir le certificat (protégé) →</a>
     </div>
     <div class="cert-card">
       <div class="cert-org">CNIL</div>
       <div class="cert-name">Formation MOOC de la CNIL</div>
-      <div class="cert-year">Obtenue en 2026</div>
-      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Première certification de la spécialisation Google Cybersecurity sur Coursera. Couvre les fondamentaux de la sécurité informatique.</p>
-      <a href="#" class="cert-link">Voir le certificat →</a>
+      <div class="cert-year">Obtenue en 2025 (du 11/09/25 au 03/10/25)</div>
+      <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Attestations de suivi des quatre modules du MOOC « L'atelier RGPD » de la CNIL : le RGPD et ses notions clés, les principes de la protection des données, les responsabilités des acteurs, le DPO et les outils de la conformité. Scores de 80 % à 100 %.</p>
+      <a href="#" class="cert-link" data-cert="certificats/certificat-module-1.enc|certificats/certificat-module-2.enc|certificats/certificat-module-3.enc|certificats/certificat-module-4.enc" data-labels="Module 1 · Le RGPD et ses notions clés · 87 % · 11/09/2025|Module 2 · Les principes de la protection des données · 86 % · 03/10/2025|Module 3 · Les responsabilités des acteurs · 80 % · 25/09/2025|Module 4 · Le DPO et les outils de la conformité · 100 % · 29/09/2025" data-title="Formation MOOC de la CNIL" onclick="openCert(event,this)">Voir les certificats (protégés) →</a>
     </div>
     <div class="cert-card">
       <div class="cert-org">CLUBEBIOS</div>
       <div class="cert-name">Formation MOOC du CLUBEBIOS</div>
       <div class="cert-year">Obtenue en 2026</div>
       <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Première certification de la spécialisation Google Cybersecurity sur Coursera. Couvre les fondamentaux de la sécurité informatique.</p>
-      <a href="#" class="cert-link">Voir le certificat →</a>
+      <span class="cert-link" style="color:var(--muted);cursor:default;">Certificat bientôt disponible</span>
     </div>
     <div class="cert-card">
       <div class="cert-org">Pix</div>
       <div class="cert-name">Formation PIX</div>
       <div class="cert-year">Obtenue en 2027</div>
       <p style="font-size:0.85rem;color:var(--muted);line-height:1.7;">Première certification de la spécialisation Google Cybersecurity sur Coursera. Couvre les fondamentaux de la sécurité informatique.</p>
-      <a href="#" class="cert-link">Voir le certificat →</a>
+      <span class="cert-link" style="color:var(--muted);cursor:default;">Certificat bientôt disponible</span>
     </div>
   </div>
 </section>
@@ -1228,6 +1246,19 @@ de Paris</div>
   </div>
 </footer>
 
+<div class="cert-modal" id="cert-modal" onclick="if(event.target===this)closeCert()">
+  <div class="cert-box" id="cert-box" role="dialog" aria-modal="true" aria-labelledby="cert-title">
+    <button class="cert-close" onclick="closeCert()" aria-label="Fermer">×</button>
+    <h3 id="cert-title">Certificat</h3>
+    <form class="cert-form" id="cert-form" onsubmit="submitCert(event)">
+      <input type="password" id="cert-pass" placeholder="Mot de passe" autocomplete="off" aria-label="Mot de passe">
+      <button type="submit">Déverrouiller</button>
+    </form>
+    <div class="cert-msg" id="cert-msg"></div>
+    <div id="cert-gallery"></div>
+  </div>
+</div>
+
 <script>
 function switchTab(tab, btn) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -1248,6 +1279,93 @@ function closeStage(e) {
   document.getElementById('parcours').scrollIntoView({ behavior: 'smooth' });
 }
 if (location.hash === '#stage-2026') openStage();
+
+// Statistiques de l'accueil calculées d'après le contenu du site
+(function () {
+  function set(id, n) { var el = document.getElementById(id); if (el && n > 0) el.textContent = n; }
+  var projets = document.querySelectorAll('#projets .project-card').length;
+  var certifs = document.querySelectorAll('#certifications .cert-card').length;
+  var techno = Array.prototype.filter.call(document.querySelectorAll('#competences .skill-tag'), function (t) {
+    return !/^\s*(RGPD|E-?BIOS)/i.test(t.textContent);
+  }).length;
+  var stages = Array.prototype.filter.call(document.querySelectorAll('#tab-pro .timeline-item'), function (it) {
+    var r = it.querySelector('.timeline-role');
+    return r && /^\s*Stage/i.test(r.textContent) && !it.closest('#stage-2026');
+  }).length;
+  set('stat-projets', projets); set('stat-certifs', certifs); set('stat-techno', techno); set('stat-stages', stages);
+})();
+
+// Certificats protégés : déchiffrement dans le navigateur (AES-256-GCM, PBKDF2)
+var certPassword = null, certFiles = [], certBlobUrls = [];
+async function decryptCert(url, password) {
+  var res = await fetch(url);
+  if (!res.ok) { var e = new Error('notfound'); e.code = 'notfound'; e.url = url; e.status = res.status; throw e; }
+  var buf = new Uint8Array(await res.arrayBuffer());
+  var salt = buf.slice(0, 16), iv = buf.slice(16, 28), data = buf.slice(28);
+  var km = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 600000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  var plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data));
+  return new Blob([plain.slice(1)], { type: plain[0] === 1 ? 'image/png' : 'image/jpeg' });
+}
+function certMsg(t, err) { var m = document.getElementById('cert-msg'); m.textContent = t; m.className = 'cert-msg' + (err ? ' err' : ''); }
+function openCert(e, a) {
+  e.preventDefault();
+  var urls = a.getAttribute('data-cert').split('|');
+  var labels = (a.getAttribute('data-labels') || '').split('|');
+  certFiles = urls.map(function (u, i) { return { url: u, label: labels[i] || '' }; });
+  document.getElementById('cert-title').textContent = a.getAttribute('data-title');
+  document.getElementById('cert-modal').classList.add('open');
+  resetCert();
+  if (certPassword) { unlockCert(certPassword); }
+  else { setTimeout(function () { document.getElementById('cert-pass').focus(); }, 50); }
+}
+function resetCert() {
+  certBlobUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+  certBlobUrls = [];
+  document.getElementById('cert-gallery').innerHTML = '';
+  document.getElementById('cert-box').classList.remove('wide');
+  document.getElementById('cert-form').style.display = 'flex';
+  document.getElementById('cert-pass').value = '';
+  certMsg('Ce certificat est protégé. Saisissez le mot de passe pour l’afficher.', false);
+}
+function submitCert(e) {
+  e.preventDefault();
+  var p = document.getElementById('cert-pass').value;
+  if (p) unlockCert(p);
+}
+async function unlockCert(password) {
+  if (!window.crypto || !crypto.subtle) { certMsg('Votre navigateur ne permet pas le déchiffrement ici (page non sécurisée).', true); return; }
+  certMsg('Déverrouillage en cours…', false);
+  try {
+    var blobs = await Promise.all(certFiles.map(function (f) { return decryptCert(f.url, password); }));
+    certPassword = password;
+    var gal = document.getElementById('cert-gallery');
+    gal.innerHTML = '';
+    blobs.forEach(function (blob, i) {
+      var url = URL.createObjectURL(blob);
+      certBlobUrls.push(url);
+      var fig = document.createElement('figure'); fig.className = 'cert-fig';
+      if (certFiles[i].label) { var cap = document.createElement('figcaption'); cap.textContent = certFiles[i].label; fig.appendChild(cap); }
+      var img = document.createElement('img'); img.className = 'cert-img'; img.src = url; img.alt = certFiles[i].label || document.getElementById('cert-title').textContent;
+      fig.appendChild(img); gal.appendChild(fig);
+    });
+    document.getElementById('cert-form').style.display = 'none';
+    document.getElementById('cert-box').classList.add('wide');
+    certMsg('', false);
+  } catch (err) {
+    certPassword = null;
+    document.getElementById('cert-form').style.display = 'flex';
+    if (err && err.code === 'notfound') certMsg('Fichier introuvable (erreur ' + err.status + ') : ' + err.url + ' — vérifiez que ce fichier est bien publié sur le site.', true);
+    else certMsg('Mot de passe incorrect.', true);
+    document.getElementById('cert-pass').value = '';
+    document.getElementById('cert-pass').focus();
+  }
+}
+function closeCert() {
+  document.getElementById('cert-modal').classList.remove('open');
+  resetCert();
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCert(); });
 
 // Intersection observer for scroll animations
 const observer = new IntersectionObserver((entries) => {
